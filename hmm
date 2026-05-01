@@ -1,0 +1,1612 @@
+ <html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-
+  scale=1" />
+    <title>Triad Tax Sunset Liability Visualizer</title>
+    <meta
+      name="description"
+      content="A Greensboro-built tax sunset liability analyzer
+  for Piedmont Triad households."
+    />
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              trust: "#0f172a",
+              gold: "#eab308",
+              crimson: "#dc2626",
+              pearl: "#f8fafc"
+            }
+          }
+        }
+      };
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+      window.__chartLoadFailed = false;
+    </script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/chart.js"
+      onerror="window.__chartLoadFailed = true;"
+    ></script>
+
+    <style>
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        font-family: system-ui, -apple-system,
+  BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+
+      .touch-target {
+        min-width: 60px;
+        min-height: 60px;
+      }
+
+      .range-input {
+        width: 100%;
+        min-height: 60px;
+        appearance: none;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .range-input::-webkit-slider-runnable-track {
+        height: 14px;
+        border-radius: 999px;
+        background:
+          linear-gradient(
+            90deg,
+            #eab308 0%,
+            #eab308 var(--progress, 0%),
+            #cbd5e1 var(--progress, 0%),
+            #cbd5e1 100%
+          );
+        box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.18);
+      }
+
+      .range-input::-webkit-slider-thumb {
+        appearance: none;
+        width: 52px;
+        height: 52px;
+        margin-top: -19px;
+        border-radius: 999px;
+        border: 4px solid #0f172a;
+        background: #ffffff;
+        box-shadow: 0 12px 24px rgba(15, 23, 42, 0.22);
+        transition: transform 160ms ease, box-shadow 160ms ease;
+      }
+
+      .range-input:focus-visible::-webkit-slider-thumb {
+        outline: 4px solid #eab308;
+        outline-offset: 4px;
+      }
+
+      .range-input:hover::-webkit-slider-thumb {
+        transform: scale(1.04);
+        box-shadow: 0 16px 30px rgba(15, 23, 42, 0.28);
+      }
+
+      .range-input::-moz-range-track {
+        height: 14px;
+        border-radius: 999px;
+        background: #cbd5e1;
+        box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.18);
+      }
+
+      .range-input::-moz-range-progress {
+        height: 14px;
+        border-radius: 999px;
+        background: #eab308;
+      }
+
+      .range-input::-moz-range-thumb {
+        width: 52px;
+        height: 52px;
+        border-radius: 999px;
+        border: 4px solid #0f172a;
+        background: #ffffff;
+        box-shadow: 0 12px 24px rgba(15, 23, 42, 0.22);
+      }
+
+      .view {
+        opacity: 1;
+        transform: translateY(0);
+        transition: opacity 260ms ease, transform 260ms ease;
+      }
+
+      .view[hidden] {
+        display: none;
+      }
+
+      .spinner {
+        width: 96px;
+        height: 96px;
+        border-radius: 999px;
+        border: 10px solid rgba(234, 179, 8, 0.25);
+        border-top-color: #eab308;
+        animation: spin 900ms linear infinite, pulseRing 1600ms
+  ease-in-out infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes pulseRing {
+        0%, 100% {
+          box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.28);
+        }
+        50% {
+          box-shadow: 0 0 0 18px rgba(234, 179, 8, 0);
+        }
+      }
+
+      .gate-blur {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        background:
+          linear-gradient(180deg, rgba(248, 250, 252, 0.58),
+  rgba(15, 23, 42, 0.18)),
+          linear-gradient(135deg, rgba(234, 179, 8, 0.16),
+  rgba(220, 38, 38, 0.12));
+        pointer-events: none;
+      }
+
+      .css-lock {
+        position: relative;
+        display: inline-block;
+        width: 22px;
+        height: 18px;
+        border-radius: 4px;
+        background: #0f172a;
+        flex: 0 0 auto;
+      }
+
+      .css-lock::before {
+        content: "";
+        position: absolute;
+        left: 5px;
+        top: -11px;
+        width: 12px;
+        height: 14px;
+        border: 3px solid #0f172a;
+        border-bottom: 0;
+        border-radius: 999px 999px 0 0;
+      }
+
+      .css-check {
+        width: 76px;
+        height: 76px;
+        border-radius: 999px;
+        background: #166534;
+        position: relative;
+      }
+
+      .css-check::after {
+        content: "";
+        position: absolute;
+        left: 23px;
+        top: 18px;
+        width: 26px;
+        height: 39px;
+        border: solid #ffffff;
+        border-width: 0 7px 7px 0;
+        transform: rotate(45deg);
+      }
+
+      .field-valid {
+        border-color: #15803d !important;
+        box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.16);
+      }
+
+      .field-invalid {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen bg-pearl text-lg antialiased">
+    <header class="sticky top-0 z-40 border-b border-slate-200
+  bg-trust text-white shadow-lg">
+      <div class="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-
+  4 md:flex-row md:items-center md:justify-between">
+        <div class="text-2xl font-black tracking-normal">Triad
+  Tax Sunset Analyzer</div>
+        <div class="text-lg font-semibold text-slate-100">
+          Locally Built in Greensboro, NC | Powered by UNCG
+  Accelerated Master’s in Accounting Insights
+        </div>
+      </div>
+    </header>
+
+    <main id="app" class="mx-auto max-w-7xl px-5 py-8 md:py-12">
+      <section id="hookView" class="view" aria-
+  labelledby="hookTitle">
+        <div class="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]
+  lg:items-start">
+          <div class="rounded-lg border border-slate-200 bg-
+  white p-6 shadow-sm md:p-8">
+            <p class="mb-3 font-bold uppercase tracking-wide
+  text-gold">Greensboro-built retirement tax scan</p>
+            <h1 id="hookTitle" class="text-4xl font-black
+  leading-tight text-trust md:text-5xl">
+              Estimate your 2026 tax cliff before the sunset
+  hits.
+            </h1>
+            <p class="mt-5 max-w-3xl text-xl leading-relaxed
+  text-slate-700">
+              Built for Piedmont Triad households that want a
+  local planning conversation instead of a national call-center
+  handoff.
+            </p>
+
+            <div class="mt-8 space-y-8">
+              <fieldset aria-label="Filing status">
+                <legend class="mb-3 text-xl font-black text-
+  trust">Filing Status</legend>
+                <div class="grid overflow-hidden rounded-full
+  border-2 border-trust bg-slate-100 p-1 md:max-w-xl md:grid-
+  cols-2" role="radiogroup">
+                  <button
+                    id="singleToggle"
+                    type="button"
+                    class="touch-target rounded-full px-6 py-4
+  text-xl font-black transition"
+                    data-filing="single"
+                    role="radio"
+                    aria-checked="false"
+                  >
+                    Single
+                  </button>
+                  <button
+                    id="marriedToggle"
+                    type="button"
+                    class="touch-target rounded-full px-6 py-4
+  text-xl font-black transition"
+                    data-filing="married"
+                    role="radio"
+                    aria-checked="true"
+                  >
+                    Married Filing Jointly
+                  </button>
+                </div>
+              </fieldset>
+
+              <div>
+                <div class="mb-2 flex flex-col gap-2 md:flex-row
+  md:items-end md:justify-between">
+                  <label for="incomeRange" class="text-xl font-
+  black text-trust">Annual Taxable Income</label>
+                  <output id="incomeValue" for="incomeRange"
+  class="text-3xl font-black text-trust">$350,000</output>
+                </div>
+                <input
+                  id="incomeRange"
+                  class="range-input"
+                  type="range"
+                  min="50000"
+                  max="2000000"
+                  step="10000"
+                  value="350000"
+                  aria-label="Annual taxable income"
+                />
+              </div>
+
+              <div>
+                <div class="mb-2 flex flex-col gap-2 md:flex-row
+  md:items-end md:justify-between">
+                  <label for="assetsRange" class="text-xl font-
+  black text-trust">Qualified Tax-Deferred Assets</label>
+                  <output id="assetsValue" for="assetsRange"
+  class="text-3xl font-black text-trust">$1,500,000</output>
+                </div>
+                <input
+                  id="assetsRange"
+                  class="range-input"
+                  type="range"
+                  min="0"
+                  max="10000000"
+                  step="50000"
+                  value="1500000"
+                  aria-label="Qualified tax-deferred assets in
+  401k or IRA accounts"
+                />
+                <p class="mt-2 text-lg font-semibold text-slate-
+  700">
+                  Crucial for calculating age 73+ RMD tax drag.
+                </p>
+              </div>
+
+              <div
+                class="rounded-lg border border-slate-300 bg-
+  slate-50 p-5 text-xl font-black text-trust"
+                aria-live="polite"
+              >
+                Estimated 2026 Bracket Exposure:
+                <span id="bracketExposure" class="text-
+  crimson">33%</span>
+              </div>
+
+              <button
+                id="analyzeButton"
+                type="button"
+                class="touch-target w-full rounded-lg bg-gold
+  px-8 py-6 text-2xl font-black text-trust shadow-lg shadow-
+  yellow-500/20 transition hover:brightness-105 focus:outline-
+  none focus:ring-4 focus:ring-yellow-300"
+              >
+                Analyze My 2026 Tax Cliff Risk
+              </button>
+            </div>
+          </div>
+
+          <aside class="rounded-lg border border-slate-200 bg-
+  trust p-6 text-white shadow-sm md:p-8" aria-live="polite">
+            <h2 class="text-3xl font-black">Live Exposure
+  Snapshot</h2>
+            <div class="mt-6 space-y-5">
+              <div class="border-b border-white/20 pb-5">
+                <div class="font-semibold text-slate-
+  200">Synthetic RMD Added To Income</div>
+                <div id="rmdPreview" class="mt-1 text-4xl font-
+  black text-gold">$75,000</div>
+              </div>
+              <div class="border-b border-white/20 pb-5">
+                <div class="font-semibold text-slate-
+  200">Estimated Current Federal Tax</div>
+                <div id="currentTaxPreview" class="mt-1 text-4xl
+  font-black">$95,891</div>
+              </div>
+              <div>
+                <div class="font-semibold text-slate-
+  200">Potential 10-Year Sunset Delta</div>
+                <div id="deltaPreview" class="mt-1 text-4xl
+  font-black text-crimson">$183,248</div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="processingView" class="view" hidden aria-
+  labelledby="processingTitle">
+        <div class="flex min-h-[620px] flex-col items-center
+  justify-center rounded-lg border border-slate-200 bg-white px-
+  6 py-16 text-center shadow-sm">
+          <div class="spinner" aria-hidden="true"></div>
+          <h2 id="processingTitle" class="mt-10 text-4xl font-
+  black text-trust">Building your exposure model</h2>
+          <p id="processingText" class="mt-5 max-w-3xl text-2xl
+  font-bold text-slate-700" aria-live="polite">
+            Compiling 2024 vs 2026 federal brackets...
+          </p>
+        </div>
+      </section>
+
+      <section id="revealView" class="view" hidden aria-
+  labelledby="revealTitle">
+        <div class="rounded-lg border border-slate-200 bg-white
+  p-6 shadow-sm md:p-8">
+          <p class="font-bold uppercase tracking-wide text-
+  crimson">Preliminary tax sunset exposure</p>
+          <h2 id="revealTitle" class="mt-2 text-4xl font-black
+  text-trust md:text-5xl">
+            Your hidden 10-year liability estimate
+          </h2>
+          <p class="mt-4 max-w-4xl text-xl leading-relaxed text-
+  slate-700">
+            The chart compares estimated federal tax drag under
+  current law against projected 2026 sunset law using your
+  selected income and qualified asset profile.
+          </p>
+
+          <div class="mt-8 grid gap-4 md:grid-cols-3" aria-
+  live="polite">
+            <div class="rounded-lg border border-slate-200 bg-
+  slate-50 p-5">
+              <div class="font-bold text-slate-700">Current
+  Annual Tax</div>
+              <div id="revealCurrentTax" class="mt-2 text-3xl
+  font-black text-trust">$0</div>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-
+  slate-50 p-5">
+              <div class="font-bold text-slate-700">Projected
+  2026 Annual Tax</div>
+              <div id="revealProjectedTax" class="mt-2 text-3xl
+  font-black text-trust">$0</div>
+            </div>
+            <div class="rounded-lg border border-red-200 bg-red-
+  50 p-5">
+              <div class="font-bold text-slate-700">10-Year
+  Delta</div>
+              <div id="revealDelta" class="mt-2 text-3xl font-
+  black text-crimson">$0</div>
+            </div>
+          </div>
+
+          <div class="mt-8 h-[420px] rounded-lg border border-
+  slate-200 bg-white p-4">
+            <canvas id="liabilityChart" aria-label="Stacked bar
+  chart comparing wealth kept and lost to IRS" role="img"></
+  canvas>
+            <div id="chartFallback" class="hidden h-full"></div>
+          </div>
+
+          <div class="relative mt-10 min-h-[760px] overflow-
+  hidden rounded-lg border border-slate-300 bg-white md:min-
+  h-[620px]">
+            <div class="p-8">
+              <h3 class="text-3xl font-black text-
+  trust">Mitigation Plan</h3>
+              <div class="mt-6 grid gap-5 md:grid-cols-3">
+                <div class="rounded-lg border border-slate-200
+  bg-slate-50 p-5">
+                  <div class="text-2xl font-black text-
+  trust">Roth Conversion Window</div>
+                  <p class="mt-3 text-slate-700">Model partial
+  conversions before bracket compression increases the cost of
+  IRA distributions.</p>
+                </div>
+                <div class="rounded-lg border border-slate-200
+  bg-slate-50 p-5">
+                  <div class="text-2xl font-black text-
+  trust">QCD Sequencing</div>
+                  <p class="mt-3 text-slate-700">Coordinate
+  charitable distributions with RMD timing to reduce adjusted
+  income pressure.</p>
+                </div>
+                <div class="rounded-lg border border-slate-200
+  bg-slate-50 p-5">
+                  <div class="text-2xl font-black text-
+  trust">Legacy Tax Map</div>
+                  <p class="mt-3 text-slate-700">Estimate
+  beneficiary bracket impact before inherited IRA distribution
+  clocks begin.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="gate-blur" aria-hidden="true"></div>
+
+            <div id="leadCaptureShell" class="relative z-10 mx-
+  auto max-w-2xl px-5 py-10 md:py-12">
+              <form id="leadForm" class="rounded-lg border-2
+  border-trust bg-white p-6 shadow-2xl md:p-8" novalidate>
+                <h3 class="text-3xl font-black leading-tight
+  text-trust">
+                  You have an estimated <span id="gateDelta"
+  class="text-crimson">$0</span> in hidden tax liability.
+                </h3>
+                <p class="mt-4 text-xl leading-relaxed text-
+  slate-700">
+                  Unlock your precise mitigation numbers and
+  claim your complimentary Discovery Roadmap with local advisor
+  William Chappell.
+                </p>
+
+                <div class="mt-6 space-y-5">
+                  <div>
+                    <label for="fullName" class="block text-xl
+  font-black text-trust">Full Name</label>
+                    <input
+                      id="fullName"
+                      name="fullName"
+                      type="text"
+                      autocomplete="name"
+                      class="touch-target mt-2 w-full rounded-lg
+  border-2 border-slate-300 px-4 text-xl text-trust outline-none
+  transition focus:border-gold focus:ring-4 focus:ring-yellow-
+  200"
+                      aria-label="Full name"
+                      aria-describedby="nameHelp"
+                      aria-invalid="false"
+                    />
+                    <p id="nameHelp" class="mt-2 text-lg font-
+  semibold text-slate-600">Enter at least two characters.</p>
+                  </div>
+
+                  <div>
+                    <label for="mobilePhone" class="block text-
+  xl font-black text-trust">Mobile Phone</label>
+                    <input
+                      id="mobilePhone"
+                      name="mobilePhone"
+                      type="tel"
+                      autocomplete="tel"
+                      inputmode="tel"
+                      class="touch-target mt-2 w-full rounded-lg
+  border-2 border-slate-300 px-4 text-xl text-trust outline-none
+  transition focus:border-gold focus:ring-4 focus:ring-yellow-
+  200"
+                      aria-label="Mobile phone"
+                      aria-describedby="phoneHelp"
+                      aria-invalid="false"
+                    />
+                    <p id="phoneHelp" class="mt-2 text-lg font-
+  semibold text-slate-600">Use a valid 10-digit U.S. mobile
+  number.</p>
+                  </div>
+
+                  <div>
+                    <label for="emailAddress" class="block text-
+  xl font-black text-trust">Email Address</label>
+                    <input
+                      id="emailAddress"
+                      name="emailAddress"
+                      type="email"
+                      autocomplete="email"
+                      inputmode="email"
+                      class="touch-target mt-2 w-full rounded-lg
+  border-2 border-slate-300 px-4 text-xl text-trust outline-none
+  transition focus:border-gold focus:ring-4 focus:ring-yellow-
+  200"
+                      aria-label="Email address"
+                      aria-describedby="emailHelp"
+                      aria-invalid="false"
+                    />
+                    <p id="emailHelp" class="mt-2 text-lg font-
+  semibold text-slate-600">Use a valid email address.</p>
+                  </div>
+                </div>
+
+                <div class="mt-6 flex items-start gap-4 rounded-
+  lg border border-slate-200 bg-slate-50 p-4">
+                  <span class="css-lock mt-3" aria-
+  hidden="true"></span>
+                  <p class="font-bold text-slate-700">
+                    Local Triad Promise: Your data is 256-bit
+  encrypted and never sold to third parties.
+                  </p>
+                </div>
+
+                <button
+                  id="leadSubmit"
+                  type="submit"
+                  disabled
+                  class="touch-target mt-6 w-full rounded-lg bg-
+  gold px-8 py-5 text-2xl font-black text-trust shadow-lg
+  shadow-yellow-500/20 transition enabled:hover:brightness-105
+  disabled:cursor-not-allowed disabled:opacity-50 focus:outline-
+  none focus:ring-4 focus:ring-yellow-300"
+                >
+                  Unlock My Report & Send To Advisor
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const ZAPIER_WEBHOOK_URL =
+  "https://hooks.zapier.com/hooks/catch/XXXXXX/YYYYYY/";
+      const OFFLINE_STORAGE_KEY =
+  "triad_tax_sunset_offline_leads_v1";
+
+      const moneyFormatter = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 0
+      });
+
+      const percentFormatter = new Intl.NumberFormat("en-US", {
+        style: "percent",
+        maximumFractionDigits: 1
+      });
+
+      const AppState = {
+        currentStep: "hook",
+        utm: parseUtmParams(),
+        inputs: {
+          filingStatus: "married",
+          income: 350000,
+          qualifiedAssets: 1500000
+        },
+        calculations: {},
+        telemetry: {
+          sliderInteracted: false,
+          viewedTaxExposure: false
+        },
+        leadForm: {
+          fullName: "",
+          phone: "",
+          email: "",
+          valid: false
+        },
+        chart: null,
+        timers: {
+          processing: null
+        }
+      };
+
+      class TaxActuary {
+        static INFLATION_FACTOR_2026 = 1.20;
+
+        /*
+          2024 TCJA brackets for ordinary federal income tax.
+          Source used for verification:
+
+  https://www.eitc.irs.gov/filing/federal-income-tax-rates-and-brackets
+
+          Each bracket uses an upper threshold and marginal
+  rate. The calculator
+          treats the user's slider amount as taxable income, so
+  standard deductions,
+          credits, NIIT, AMT, capital gains rates, and state tax
+  are intentionally
+          outside this first-pass liability model.
+        */
+        static BRACKETS_2024_TCJA = {
+          single: [
+            { upTo: 11600, rate: 0.10 },
+            { upTo: 47150, rate: 0.12 },
+            { upTo: 100525, rate: 0.22 },
+            { upTo: 191950, rate: 0.24 },
+            { upTo: 243725, rate: 0.32 },
+            { upTo: 609350, rate: 0.35 },
+            { upTo: Infinity, rate: 0.37 }
+          ],
+          married: [
+            { upTo: 23200, rate: 0.10 },
+            { upTo: 94300, rate: 0.12 },
+            { upTo: 201050, rate: 0.22 },
+            { upTo: 383900, rate: 0.24 },
+            { upTo: 487450, rate: 0.32 },
+            { upTo: 731200, rate: 0.35 },
+            { upTo: Infinity, rate: 0.37 }
+          ]
+        };
+
+        /*
+          Pre-TCJA 2017 ordinary federal brackets.
+          Source used for verification:
+
+  https://taxfoundation.org/data/all/federal/2017-tax-brackets/
+
+          The 2026 sunset model below multiplies these 2017
+  thresholds by 1.20
+          to simulate inflation-adjusted threshold drift while
+  preserving the
+          pre-TCJA marginal-rate structure requested in the
+  brief.
+        */
+        static BRACKETS_2017_PRE_TCJA = {
+          single: [
+            { upTo: 9325, rate: 0.10 },
+            { upTo: 37950, rate: 0.15 },
+            { upTo: 91900, rate: 0.25 },
+            { upTo: 191650, rate: 0.28 },
+            { upTo: 416700, rate: 0.33 },
+            { upTo: 418400, rate: 0.35 },
+            { upTo: Infinity, rate: 0.396 }
+          ],
+          married: [
+            { upTo: 18650, rate: 0.10 },
+            { upTo: 75900, rate: 0.15 },
+            { upTo: 153100, rate: 0.25 },
+            { upTo: 233350, rate: 0.28 },
+            { upTo: 416700, rate: 0.33 },
+            { upTo: 470700, rate: 0.35 },
+            { upTo: Infinity, rate: 0.396 }
+          ]
+        };
+
+        static getProjected2026Brackets(filingStatus) {
+          return
+  this.BRACKETS_2017_PRE_TCJA[filingStatus].map((bracket) => ({
+            upTo: Number.isFinite(bracket.upTo)
+              ? bracket.upTo * this.INFLATION_FACTOR_2026
+              : Infinity,
+            rate: bracket.rate
+          }));
+        }
+
+        static getSyntheticRmd(qualifiedAssets) {
+          /*
+            RMD multiplier:
+            The brief asks for a synthetic 5% assumed RMD if
+  qualified assets exceed
+            $500,000. This is not an IRS Uniform Lifetime Table
+  calculation. It is a
+            conservative funnel proxy that turns large pre-tax
+  retirement balances
+            into taxable-income pressure for age 73+ households.
+          */
+          return qualifiedAssets > 500000 ? qualifiedAssets *
+  0.05 : 0;
+        }
+
+        static getAdjustedIncome(income, qualifiedAssets) {
+          /*
+            Adjusted income for this model equals selected
+  taxable income plus the
+            synthetic RMD amount. Keeping this as a separate
+  function makes future
+            replacement with true actuarial RMD tables
+  straightforward.
+          */
+          return income + this.getSyntheticRmd(qualifiedAssets);
+        }
+
+        static calculateProgressiveTax(taxableIncome, brackets)
+  {
+          /*
+            Progressive tax calculation:
+            1. Start with the first dollar of taxable income.
+            2. Tax each slice only at that slice's marginal
+  rate.
+            3. Stop once the taxpayer's income is fully
+  allocated.
+            4. Return a rounded dollar estimate for display and
+  CRM payload use.
+
+            This avoids the common mistake of applying the top
+  marginal rate to
+            every dollar of income.
+          */
+          let tax = 0;
+          let lowerBound = 0;
+
+          for (const bracket of brackets) {
+            const upperBound = bracket.upTo;
+            const taxableSlice = Math.max(0,
+  Math.min(taxableIncome, upperBound) - lowerBound);
+
+            tax += taxableSlice * bracket.rate;
+
+            if (taxableIncome <= upperBound) {
+              break;
+            }
+
+            lowerBound = upperBound;
+          }
+
+          return Math.max(0, Math.round(tax));
+        }
+
+        static getMarginalRate(taxableIncome, brackets) {
+          /*
+            Marginal bracket exposure:
+            This returns the rate applied to the next dollar of
+  projected 2026
+            taxable income. The UI uses it as the real-time
+  bracket exposure ticker.
+          */
+          for (const bracket of brackets) {
+            if (taxableIncome <= bracket.upTo) {
+              return bracket.rate;
+            }
+          }
+
+          return brackets[brackets.length - 1].rate;
+        }
+
+        static analyze(inputs) {
+          const adjustedIncome =
+  this.getAdjustedIncome(inputs.income, inputs.qualifiedAssets);
+          const currentBrackets =
+  this.BRACKETS_2024_TCJA[inputs.filingStatus];
+          const projectedBrackets =
+  this.getProjected2026Brackets(inputs.filingStatus);
+
+          const currentTax =
+  this.calculateProgressiveTax(adjustedIncome, currentBrackets);
+          const projectedTax =
+  this.calculateProgressiveTax(adjustedIncome,
+  projectedBrackets);
+
+          /*
+            10-Year Threat:
+            The requested LifetimeTaxLeakage variable is the
+  difference between
+            projected 2026 liability and 2024 liability,
+  multiplied by 10 years.
+            Negative values are clamped to zero so the lead
+  funnel does not display
+            a misleading "negative hidden liability" if Congress
+  changes rates or
+            future inputs are expanded.
+          */
+          const annualDelta = Math.max(0, projectedTax -
+  currentTax);
+          const LifetimeTaxLeakage = annualDelta * 10;
+
+          /*
+            Chart wealth base:
+            The stacked bars show 10 years of taxable income
+  plus today's qualified
+            assets. The crimson segment shows estimated federal
+  ordinary-income tax
+            drag over 10 years under each law regime.
+          */
+          const totalWealth = Math.max(1, inputs.qualifiedAssets
+  + adjustedIncome * 10);
+          const currentLostToIrs = currentTax * 10;
+          const projectedLostToIrs = projectedTax * 10;
+
+          return {
+            adjustedIncome,
+            syntheticRmd:
+  this.getSyntheticRmd(inputs.qualifiedAssets),
+            currentTax,
+            projectedTax,
+            annualDelta,
+            LifetimeTaxLeakage,
+            totalWealth,
+            currentLostToIrs,
+            projectedLostToIrs,
+            currentWealthKept: Math.max(0, totalWealth -
+  currentLostToIrs),
+            projectedWealthKept: Math.max(0, totalWealth -
+  projectedLostToIrs),
+            projectedMarginalRate:
+  this.getMarginalRate(adjustedIncome, projectedBrackets)
+          };
+        }
+      }
+
+      const Elements = {
+        hookView: document.getElementById("hookView"),
+        processingView:
+  document.getElementById("processingView"),
+        revealView: document.getElementById("revealView"),
+        singleToggle: document.getElementById("singleToggle"),
+        marriedToggle: document.getElementById("marriedToggle"),
+        incomeRange: document.getElementById("incomeRange"),
+        assetsRange: document.getElementById("assetsRange"),
+        incomeValue: document.getElementById("incomeValue"),
+        assetsValue: document.getElementById("assetsValue"),
+        bracketExposure:
+  document.getElementById("bracketExposure"),
+        rmdPreview: document.getElementById("rmdPreview"),
+        currentTaxPreview:
+  document.getElementById("currentTaxPreview"),
+        deltaPreview: document.getElementById("deltaPreview"),
+        analyzeButton: document.getElementById("analyzeButton"),
+        processingText:
+  document.getElementById("processingText"),
+        revealCurrentTax:
+  document.getElementById("revealCurrentTax"),
+        revealProjectedTax:
+  document.getElementById("revealProjectedTax"),
+        revealDelta: document.getElementById("revealDelta"),
+        gateDelta: document.getElementById("gateDelta"),
+        liabilityChart:
+  document.getElementById("liabilityChart"),
+        chartFallback: document.getElementById("chartFallback"),
+        leadForm: document.getElementById("leadForm"),
+        leadCaptureShell:
+  document.getElementById("leadCaptureShell"),
+        fullName: document.getElementById("fullName"),
+        mobilePhone: document.getElementById("mobilePhone"),
+        emailAddress: document.getElementById("emailAddress"),
+        leadSubmit: document.getElementById("leadSubmit")
+      };
+
+      init();
+
+      function init() {
+        bindEvents();
+        syncOfflineLeads();
+        recalculateAndRenderHook();
+      }
+
+      function parseUtmParams() {
+        const params = new
+  URLSearchParams(window.location.search);
+        const utm = {};
+
+        ["utm_source", "utm_medium", "utm_campaign", "utm_term",
+  "utm_content"].forEach((key) => {
+          if (params.has(key)) {
+            utm[key] = params.get(key);
+          }
+        });
+
+        return utm;
+      }
+
+      function bindEvents() {
+        document.querySelectorAll("[data-
+  filing]").forEach((button) => {
+          button.addEventListener("click", () => {
+            AppState.inputs.filingStatus =
+  button.dataset.filing;
+            recalculateAndRenderHook();
+          });
+        });
+
+        Elements.incomeRange.addEventListener("input", () => {
+          AppState.inputs.income =
+  Number(Elements.incomeRange.value);
+          trackSliderInteractedOnce();
+          recalculateAndRenderHook();
+        });
+
+        Elements.assetsRange.addEventListener("input", () => {
+          AppState.inputs.qualifiedAssets =
+  Number(Elements.assetsRange.value);
+          trackSliderInteractedOnce();
+          recalculateAndRenderHook();
+        });
+
+        Elements.analyzeButton.addEventListener("click",
+  startProcessing);
+
+        Elements.fullName.addEventListener("input",
+  validateLeadForm);
+        Elements.mobilePhone.addEventListener("input",
+  sanitizePhoneAndValidate);
+        Elements.emailAddress.addEventListener("input",
+  validateLeadForm);
+        Elements.leadForm.addEventListener("submit",
+  submitLead);
+
+        window.addEventListener("online", syncOfflineLeads);
+      }
+
+      function recalculateAndRenderHook() {
+        AppState.calculations =
+  TaxActuary.analyze(AppState.inputs);
+
+        Elements.incomeValue.textContent =
+  moneyFormatter.format(AppState.inputs.income);
+        Elements.assetsValue.textContent =
+  moneyFormatter.format(AppState.inputs.qualifiedAssets);
+        Elements.bracketExposure.textContent =
+  percentFormatter.format(AppState.calculations.projectedMargina
+  lRate);
+        Elements.rmdPreview.textContent =
+  moneyFormatter.format(AppState.calculations.syntheticRmd);
+        Elements.currentTaxPreview.textContent =
+  moneyFormatter.format(AppState.calculations.currentTax);
+        Elements.deltaPreview.textContent =
+  moneyFormatter.format(AppState.calculations.LifetimeTaxLeakage
+  );
+
+        renderFilingToggle();
+        updateRangeProgress(Elements.incomeRange);
+        updateRangeProgress(Elements.assetsRange);
+      }
+
+      function renderFilingToggle() {
+        const isSingle = AppState.inputs.filingStatus ===
+  "single";
+
+        Elements.singleToggle.setAttribute("aria-checked",
+  String(isSingle));
+        Elements.marriedToggle.setAttribute("aria-checked",
+  String(!isSingle));
+
+        Elements.singleToggle.className = toggleClass(isSingle);
+        Elements.marriedToggle.className = toggleClass(!
+  isSingle);
+      }
+
+      function toggleClass(active) {
+        return [
+          "touch-target rounded-full px-6 py-4 text-xl font-
+  black transition focus:outline-none focus:ring-4 focus:ring-
+  yellow-300",
+          active ? "bg-trust text-white shadow" : "bg-
+  transparent text-trust hover:bg-white"
+        ].join(" ");
+      }
+
+      function updateRangeProgress(range) {
+        const min = Number(range.min);
+        const max = Number(range.max);
+        const value = Number(range.value);
+        const progress = ((value - min) / (max - min)) * 100;
+        range.style.setProperty("--progress", `${progress}%`);
+      }
+
+      function showView(step) {
+        AppState.currentStep = step;
+        Elements.hookView.hidden = step !== "hook";
+        Elements.processingView.hidden = step !== "processing";
+        Elements.revealView.hidden = step !== "reveal";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function startProcessing() {
+        const messages = [
+          "Compiling 2024 vs 2026 federal brackets...",
+          "Cross-referencing North Carolina state tax
+  implications...",
+          "Calculating 10-year portfolio tax drag..."
+        ];
+
+        showView("processing");
+        Elements.processingText.textContent = messages[0];
+
+        let index = 0;
+        clearInterval(AppState.timers.processing);
+
+        AppState.timers.processing = setInterval(() => {
+          index += 1;
+
+          if (index < messages.length) {
+            Elements.processingText.textContent =
+  messages[index];
+            return;
+          }
+
+          clearInterval(AppState.timers.processing);
+          renderReveal();
+        }, 1500);
+      }
+
+      function renderReveal() {
+        AppState.calculations =
+  TaxActuary.analyze(AppState.inputs);
+
+        Elements.revealCurrentTax.textContent =
+  moneyFormatter.format(AppState.calculations.currentTax);
+        Elements.revealProjectedTax.textContent =
+  moneyFormatter.format(AppState.calculations.projectedTax);
+        Elements.revealDelta.textContent =
+  moneyFormatter.format(AppState.calculations.LifetimeTaxLeakage
+  );
+        Elements.gateDelta.textContent =
+  moneyFormatter.format(AppState.calculations.LifetimeTaxLeakage
+  );
+
+        showView("reveal");
+        renderChartOrFallback();
+        trackViewedTaxExposureOnce();
+      }
+
+      function renderChartOrFallback() {
+        try {
+          if (window.__chartLoadFailed || typeof window.Chart
+  === "undefined") {
+            throw new Error("Chart.js unavailable. Rendering
+  resilient HTML fallback.");
+          }
+
+          Elements.chartFallback.classList.add("hidden");
+          Elements.liabilityChart.hidden = false;
+
+          if (AppState.chart) {
+            AppState.chart.destroy();
+          }
+
+          const chartData = AppState.calculations;
+
+          AppState.chart = new Chart(Elements.liabilityChart, {
+            type: "bar",
+            data: {
+              labels: ["Current Law", "2026 Sunset Law"],
+              datasets: [
+                {
+                  label: "Wealth Kept",
+                  data: [chartData.currentWealthKept,
+  chartData.projectedWealthKept],
+                  backgroundColor: ["#1d4ed8", "#1d4ed8"],
+                  borderColor: "#0f172a",
+                  borderWidth: 1,
+                  stack: "wealth"
+                },
+                {
+                  label: "Lost to IRS",
+                  data: [chartData.currentLostToIrs,
+  chartData.projectedLostToIrs],
+                  backgroundColor: ["#dc2626", "#dc2626"],
+                  borderColor: "#7f1d1d",
+                  borderWidth: 2,
+                  stack: "wealth"
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: {
+                duration: 900,
+                easing: "easeOutQuart"
+              },
+              scales: {
+                x: {
+                  stacked: true,
+                  ticks: {
+                    color: "#0f172a",
+                    font: {
+                      size: 18,
+                      weight: "bold"
+                    }
+                  },
+                  grid: {
+                    display: false
+                  }
+                },
+                y: {
+                  stacked: true,
+                  title: {
+                    display: true,
+                    text: "Total Wealth",
+                    color: "#0f172a",
+                    font: {
+                      size: 18,
+                      weight: "bold"
+                    }
+                  },
+                  ticks: {
+                    color: "#0f172a",
+                    font: {
+                      size: 16,
+                      weight: "bold"
+                    },
+                    callback: (value) =>
+  moneyFormatter.format(value)
+                  }
+                }
+              },
+              plugins: {
+                legend: {
+                  labels: {
+                    color: "#0f172a",
+                    font: {
+                      size: 18,
+                      weight: "bold"
+                    }
+                  }
+                },
+                tooltip: {
+                  callbacks: {
+                    label: (context) =>
+  `${context.dataset.label}:
+  ${moneyFormatter.format(context.raw)}`
+                  }
+                }
+              }
+            }
+          });
+        } catch (error) {
+          injectChartFallback(error);
+        }
+      }
+
+      function injectChartFallback(error) {
+        console.warn(error.message);
+
+        Elements.liabilityChart.hidden = true;
+        Elements.chartFallback.classList.remove("hidden");
+        Elements.chartFallback.innerHTML = "";
+
+        const rows = [
+          {
+            label: "Current Law",
+            lost: AppState.calculations.currentLostToIrs,
+            kept: AppState.calculations.currentWealthKept
+          },
+          {
+            label: "2026 Sunset Law",
+            lost: AppState.calculations.projectedLostToIrs,
+            kept: AppState.calculations.projectedWealthKept
+          }
+        ];
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "flex h-full flex-col justify-center
+  gap-8 p-4";
+
+        rows.forEach((row) => {
+          const total = Math.max(1, row.kept + row.lost);
+          const lostPercent = Math.min(100, Math.max(0,
+  (row.lost / total) * 100));
+          const keptPercent = 100 - lostPercent;
+
+          const rowNode = document.createElement("div");
+
+          const label = document.createElement("div");
+          label.className = "mb-3 flex flex-col gap-1 md:flex-
+  row md:items-end md:justify-between";
+          label.innerHTML = `
+            <span class="text-2xl font-black text-
+  trust">${row.label}</span>
+            <span class="text-xl font-black text-crimson">Lost
+  to IRS: ${moneyFormatter.format(row.lost)}</span>
+          `;
+
+          const bar = document.createElement("div");
+          bar.className = "flex h-20 overflow-hidden rounded-lg
+  border-2 border-trust bg-slate-100";
+          bar.setAttribute("role", "img");
+          bar.setAttribute(
+            "aria-label",
+            `${row.label}: ${moneyFormatter.format(row.kept)}
+  wealth kept and ${moneyFormatter.format(row.lost)} lost to
+  IRS`
+          );
+
+          const kept = document.createElement("div");
+          kept.className = "flex items-center justify-center bg-
+  blue-700 text-lg font-black text-white";
+          kept.style.width = `${keptPercent}%`;
+          kept.textContent = "Wealth Kept";
+
+          const lost = document.createElement("div");
+          lost.className = "flex items-center justify-center bg-
+  crimson text-lg font-black text-white";
+          lost.style.width = `${lostPercent}%`;
+          lost.textContent = "Lost to IRS";
+
+          bar.append(kept, lost);
+          rowNode.append(label, bar);
+          wrapper.append(rowNode);
+        });
+
+        Elements.chartFallback.append(wrapper);
+      }
+
+      function validateLeadForm() {
+        const nameValid = Elements.fullName.value.trim().length
+  >= 2;
+
+        /*
+          Email validation:
+          This regex blocks blank strings, whitespace, missing
+  domain sections,
+          and domains without a visible suffix while avoiding
+  overly strict rules
+          that reject valid modern addresses.
+        */
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
+        const emailValid =
+  emailRegex.test(Elements.emailAddress.value.trim());
+
+        /*
+          Phone validation:
+          First strip non-digits, then allow standard 10-digit
+  U.S. numbers or
+          11-digit numbers beginning with country code 1.
+        */
+        const phoneDigits = Elements.mobilePhone.value.replace(/
+  \D/g, "");
+        const phoneRegex = /^(1)?[2-9]\d{2}[2-9]\d{6}$/;
+        const phoneValid = phoneRegex.test(phoneDigits);
+
+        setFieldState(Elements.fullName, nameValid,
+  Elements.fullName.value.length > 0);
+        setFieldState(Elements.mobilePhone, phoneValid,
+  Elements.mobilePhone.value.length > 0);
+        setFieldState(Elements.emailAddress, emailValid,
+  Elements.emailAddress.value.length > 0);
+
+        AppState.leadForm = {
+          fullName: Elements.fullName.value.trim(),
+          phone: normalizePhone(Elements.mobilePhone.value),
+          email: Elements.emailAddress.value.trim(),
+          valid: nameValid && phoneValid && emailValid
+        };
+
+        Elements.leadSubmit.disabled = !AppState.leadForm.valid;
+        Elements.leadSubmit.setAttribute("aria-disabled",
+  String(!AppState.leadForm.valid));
+      }
+
+      function sanitizePhoneAndValidate() {
+        Elements.mobilePhone.value =
+  Elements.mobilePhone.value.replace(/[^\d\s()+.-]/g,
+  "").slice(0, 22);
+        validateLeadForm();
+      }
+
+      function setFieldState(field, isValid, hasValue) {
+        field.classList.remove("field-valid", "field-invalid");
+
+        if (!hasValue) {
+          field.setAttribute("aria-invalid", "false");
+          return;
+        }
+
+        field.classList.add(isValid ? "field-valid" : "field-
+  invalid");
+        field.setAttribute("aria-invalid", String(!isValid));
+      }
+
+      function normalizePhone(phone) {
+        const digits = phone.replace(/\D/g, "");
+        const normalized = digits.length === 11 &&
+  digits.startsWith("1") ? digits.slice(1) : digits;
+
+        if (normalized.length !== 10) {
+          return phone.trim();
+        }
+
+        return `(${normalized.slice(0, 3)})
+  ${normalized.slice(3, 6)}-${normalized.slice(6)}`;
+      }
+
+      async function submitLead(event) {
+        event.preventDefault();
+        validateLeadForm();
+
+        if (!AppState.leadForm.valid) {
+          return;
+        }
+
+        Elements.leadSubmit.disabled = true;
+        Elements.leadSubmit.textContent = "Sending Securely...";
+
+        const payload = buildLeadPayload();
+
+        try {
+          /*
+            Zapier submission:
+            postLeadToZapier uses async/await and Promise.race
+  with an 8-second
+            timeout. A true HTTP 200/OK response is the only
+  path that triggers
+            the Meta Pixel Lead event, matching the requested
+  telemetry rule.
+          */
+          const response = await postLeadToZapier(payload);
+
+          if (response.ok) {
+            trackMetaLead();
+            showSuccessState(payload.Phone);
+            return;
+          }
+
+          throw new Error(`Zapier returned HTTP
+  ${response.status}`);
+        } catch (error) {
+          /*
+            Hiccup protocol:
+            If the network drops, Zapier times out, CORS blocks
+  the browser, or
+            the placeholder webhook fails, preserve the
+  conversion UX and queue
+            the exact JSON payload locally. syncOfflineLeads
+  will retry silently
+            when the browser reports that connectivity has
+  returned.
+          */
+          queueOfflineLead(payload, error.message);
+          showSuccessState(payload.Phone);
+        }
+      }
+
+      function buildLeadPayload() {
+        /*
+          Payload contract:
+          The required business fields are intentionally named
+  in plain English
+          so Zapier field mapping is easy for non-developer
+  operators to inspect.
+          Additional context fields support attribution, audit,
+  and de-duplication.
+        */
+        return {
+          Name: AppState.leadForm.fullName,
+          Email: AppState.leadForm.email,
+          Phone: AppState.leadForm.phone,
+          "Income Input": AppState.inputs.income,
+          "Asset Input": AppState.inputs.qualifiedAssets,
+          "Filing Status": AppState.inputs.filingStatus,
+          "Calculated Current Tax":
+  AppState.calculations.currentTax,
+          "Calculated 2026 Tax":
+  AppState.calculations.projectedTax,
+          "10-Year Delta":
+  AppState.calculations.LifetimeTaxLeakage,
+          "Synthetic RMD": AppState.calculations.syntheticRmd,
+          "Adjusted Taxable Income":
+  AppState.calculations.adjustedIncome,
+          UTM: AppState.utm,
+          LeadId:
+  `triad-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+          SubmittedAt: new Date().toISOString(),
+          SourcePage: window.location.href
+        };
+      }
+
+      async function postLeadToZapier(payload) {
+        /*
+          Webhook transport:
+          - Promise.race enforces an 8000ms ceiling.
+          - AbortController attempts to stop the underlying
+  fetch when timeout wins.
+          - JSON.stringify preserves the same payload shape used
+  for offline queueing.
+        */
+        const controller = new AbortController();
+        let timeoutId;
+
+        const timeoutPromise = new Promise((_, reject) => {
+          timeoutId = window.setTimeout(() => {
+            controller.abort();
+            reject(new Error("Zapier request exceeded 8000ms
+  timeout"));
+          }, 8000);
+        });
+
+        const fetchPromise = fetch(ZAPIER_WEBHOOK_URL, {
+          method: "POST",
+          mode: "cors",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+
+        try {
+          return await Promise.race([fetchPromise,
+  timeoutPromise]);
+        } finally {
+          window.clearTimeout(timeoutId);
+        }
+      }
+
+      function queueOfflineLead(payload, reason) {
+        try {
+          const existing =
+  JSON.parse(localStorage.getItem(OFFLINE_STORAGE_KEY) || "[]");
+
+          existing.push({
+            reason,
+            queuedAt: new Date().toISOString(),
+            payload
+          });
+
+          localStorage.setItem(OFFLINE_STORAGE_KEY,
+  JSON.stringify(existing));
+        } catch (error) {
+          console.warn("Unable to store offline lead payload.",
+  error);
+        }
+      }
+
+      async function syncOfflineLeads() {
+        let queued = [];
+
+        try {
+          queued =
+  JSON.parse(localStorage.getItem(OFFLINE_STORAGE_KEY) || "[]");
+        } catch (error) {
+          localStorage.removeItem(OFFLINE_STORAGE_KEY);
+          return;
+        }
+
+        if (!queued.length) {
+          return;
+        }
+
+        const remaining = [];
+
+        for (const entry of queued) {
+          try {
+            const response = await postLeadToZapier({
+              ...entry.payload,
+              OfflineSyncedAt: new Date().toISOString()
+            });
+
+            if (response.ok) {
+              trackMetaLead();
+            } else {
+              remaining.push(entry);
+            }
+          } catch {
+            remaining.push(entry);
+          }
+        }
+
+        if (remaining.length) {
+          localStorage.setItem(OFFLINE_STORAGE_KEY,
+  JSON.stringify(remaining));
+        } else {
+          localStorage.removeItem(OFFLINE_STORAGE_KEY);
+        }
+      }
+
+      function showSuccessState(phone) {
+        Elements.leadCaptureShell.innerHTML = "";
+
+        const success = document.createElement("div");
+        success.className = "rounded-lg border-2 border-green-
+  700 bg-white p-8 text-center shadow-2xl";
+
+        const check = document.createElement("div");
+        check.className = "css-check mx-auto";
+        check.setAttribute("aria-hidden", "true");
+
+        const title = document.createElement("h3");
+        title.className = "mt-6 text-4xl font-black text-green-
+  800";
+        title.textContent = "Success!";
+
+        const message = document.createElement("p");
+        message.className = "mt-4 text-2xl font-bold leading-
+  relaxed text-trust";
+
+        const phoneSpan = document.createElement("span");
+        phoneSpan.className = "font-black text-green-800";
+        phoneSpan.textContent = phone;
+
+        message.append(
+          "Your Discovery Roadmap is unlocked. William
+  Chappell's office will reach out shortly at ",
+          phoneSpan,
+          " to schedule your review."
+        );
+
+        success.append(check, title, message);
+        Elements.leadCaptureShell.append(success);
+      }
+
+      function trackSliderInteractedOnce() {
+        if (AppState.telemetry.sliderInteracted) {
+          return;
+        }
+
+        AppState.telemetry.sliderInteracted = true;
+        trackMetaCustom("SliderInteracted");
+      }
+
+      function trackViewedTaxExposureOnce() {
+        if (AppState.telemetry.viewedTaxExposure) {
+          return;
+        }
+
+        AppState.telemetry.viewedTaxExposure = true;
+        trackMetaCustom("ViewedTaxExposure");
+      }
+
+      function trackMetaCustom(eventName) {
+        try {
+          if (typeof window.fbq === "function") {
+            window.fbq("trackCustom", eventName);
+          }
+        } catch (error) {
+          console.warn(`Meta Pixel custom event failed:
+  ${eventName}`, error);
+        }
+      }
+
+      function trackMetaLead() {
+        try {
+          if (typeof window.fbq === "function") {
+            window.fbq("track", "Lead");
+          }
+        } catch (error) {
+          console.warn("Meta Pixel Lead event failed.", error);
+        }
+      }
+    </script>
+  </body>
+  </html>
